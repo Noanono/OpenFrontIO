@@ -131,6 +131,16 @@ describe("GameImpl", () => {
     expect(attacker.allianceWith(defender)).toBeFalsy();
   });
 
+  test("playerBySmallID returns terraNullius for out-of-range id", async () => {
+    const result = game.playerBySmallID(9999);
+    expect(result.isPlayer()).toBe(false);
+  });
+
+  test("playerBySmallID returns terraNullius for negative id", async () => {
+    const result = game.playerBySmallID(-1);
+    expect(result.isPlayer()).toBe(false);
+  });
+
   test("Singleplayer late human spawn gets spawn immunity", async () => {
     const singleplayerGame = await setup(
       "plains",
