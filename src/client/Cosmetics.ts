@@ -118,6 +118,11 @@ export async function purchaseCosmetic(
       alert(translateText("store.checkout_failed"));
       return;
     }
+    if (!/^https:\/\/(checkout|billing)\.stripe\.com\//.test(url)) {
+      console.error("Unexpected checkout URL:", url);
+      alert(translateText("store.checkout_failed"));
+      return;
+    }
     window.location.href = url;
     return;
   }

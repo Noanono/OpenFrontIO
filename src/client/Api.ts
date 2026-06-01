@@ -270,7 +270,11 @@ export function getApiBase() {
     if (apiDomain) {
       return `https://${apiDomain}`;
     }
-    return localStorage.getItem("apiHost") ?? "http://localhost:8787";
+    // Dev-only escape hatch
+    if (import.meta.env.DEV) {
+      return localStorage.getItem("apiHost") ?? "http://localhost:8787";
+    }
+    return "http://localhost:8787";
   }
 
   return `https://api.${domainname}`;
