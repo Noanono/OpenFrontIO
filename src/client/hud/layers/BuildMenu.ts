@@ -27,6 +27,8 @@ import {
 import { UIState } from "../../UIState";
 import { renderNumber } from "../../Utils";
 const warshipIcon = assetUrl("images/BattleshipIconWhite.svg");
+const airStripIcon = assetUrl("images/AirstripIconWhite.svg");
+const antiAirIcon = assetUrl("images/AntiAirIconWhite.svg");
 const cityIcon = assetUrl("images/CityIconWhite.svg");
 const factoryIcon = assetUrl("images/FactoryIconWhite.svg");
 const goldCoinIcon = assetUrl("images/GoldCoinIcon.svg");
@@ -116,6 +118,20 @@ export const buildTable: BuildItemDisplay[][] = [
       icon: factoryIcon,
       description: "build_menu.desc.factory",
       key: "unit_type.factory",
+      countable: true,
+    },
+    {
+      unitType: UnitType.Airstrip,
+      icon: airStripIcon,
+      description: "build_menu.desc.airstrip",
+      key: "unit_type.airstrip",
+      countable: true,
+    },
+    {
+      unitType: UnitType.AntiAir,
+      icon: antiAirIcon,
+      description: "build_menu.desc.anti_air",
+      key: "unit_type.anti_air",
       countable: true,
     },
   ],

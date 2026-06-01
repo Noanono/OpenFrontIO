@@ -55,6 +55,7 @@ export function createRenderer(
     attackRatio: 20,
     ghostStructure: null,
     rocketDirectionUp: true,
+    pendingParadrop: null,
   };
 
   //hide when the game renders

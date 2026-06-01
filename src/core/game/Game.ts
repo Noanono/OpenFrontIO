@@ -359,6 +359,9 @@ export enum UnitType {
   MIRVWarhead = "MIRV Warhead",
   Train = "Train",
   Factory = "Factory",
+  Airstrip = "Airstrip",
+  AntiAir = "Anti-Air",
+  ParadropPlane = "Paradrop Plane",
 }
 
 export enum TrainType {
@@ -388,6 +391,8 @@ export const Structures = unitTypeGroup([
   UnitType.MissileSilo,
   UnitType.Port,
   UnitType.Factory,
+  UnitType.Airstrip,
+  UnitType.AntiAir,
 ] as const);
 
 export const BuildMenus = unitTypeGroup([
@@ -464,6 +469,12 @@ export interface UnitParamsMap {
   [UnitType.MIRVWarhead]: {
     targetTile?: number;
   };
+
+  [UnitType.Airstrip]: Record<string, never>;
+
+  [UnitType.AntiAir]: Record<string, never>;
+
+  [UnitType.ParadropPlane]: Record<string, never>;
 }
 
 // Type helper to get params type for a specific unit type

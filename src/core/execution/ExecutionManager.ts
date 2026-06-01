@@ -19,6 +19,7 @@ import { MarkDisconnectedExecution } from "./MarkDisconnectedExecution";
 import { MoveWarshipExecution } from "./MoveWarshipExecution";
 import { NationExecution } from "./NationExecution";
 import { NoOpExecution } from "./NoOpExecution";
+import { ParadropExecution } from "./ParadropExecution";
 import { PauseExecution } from "./PauseExecution";
 import { QuickChatExecution } from "./QuickChatExecution";
 import { RetreatExecution } from "./RetreatExecution";
@@ -110,6 +111,21 @@ export class Executor {
         return new UpgradeStructureExecution(player, intent.unitId);
       case "delete_unit":
         return new DeleteUnitExecution(player, intent.unitId);
+      case "paradrop": {
+        const airstrip = player
+          .units()
+          .find((u) => u.id() === intent.unitId);
+        if (!airstrip) {
+          console.warn(`paradrop: airstrip unit ${intent.unitId} not found`);
+          return new NoOpExecution();
+        }
+        return new ParadropExecution(
+          player,
+          airstrip,
+          intent.tile,
+          intent.troops,
+        );
+      }
       case "quick_chat":
         return new QuickChatExecution(
           player,

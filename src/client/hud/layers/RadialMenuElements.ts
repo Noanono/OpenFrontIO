@@ -29,6 +29,7 @@ const donateGoldIcon = assetUrl("images/DonateGoldIconWhite.svg");
 const donateTroopIcon = assetUrl("images/DonateTroopIconWhite.svg");
 const emojiIcon = assetUrl("images/EmojiIconWhite.svg");
 const infoIcon = assetUrl("images/InfoIcon.svg");
+const paradropIcon = assetUrl("images/AirstripIconWhite.svg");
 const swordIcon = assetUrl("images/SwordIconWhite.svg");
 const targetIcon = assetUrl("images/TargetIconWhite.svg");
 const traitorIcon = assetUrl("images/TraitorIconWhite.svg");
@@ -120,6 +121,7 @@ export enum Slot {
   Ally = "ally",
   Back = "back",
   Delete = "delete",
+  Paradrop = "paradrop",
 }
 
 function isFriendlyTarget(params: MenuElementParams): boolean {
@@ -567,6 +569,54 @@ export const deleteUnitElement: MenuElement = {
   },
 };
 
+export const paradropElement: MenuElement = {
+  id: Slot.Paradrop,
+  name: "paradrop",
+  cooldown: () => 0,
+  disabled: (params: MenuElementParams) => {
+    if (params.game.inSpawnPhase()) return true;
+    const airstrips = params.myPlayer
+      .units(UnitType.Airstrip)
+      .filter((u) => !u.isUnderConstruction());
+    return airstrips.length === 0;
+  },
+  icon: paradropIcon,
+  color: COLORS.build,
+  tooltipKeys: [
+    {
+      key: "radial_menu.paradrop_title",
+      className: "title",
+    },
+    {
+      key: "radial_menu.paradrop_description",
+      className: "description",
+    },
+  ],
+  action: (params: MenuElementParams) => {
+    const airstrips = params.myPlayer
+      .units(UnitType.Airstrip)
+      .filter((u) => !u.isUnderConstruction());
+    if (airstrips.length === 0) {
+      params.closeMenu();
+      return;
+    }
+    const airstrip = airstrips[0];
+    // Default: send 20% of troops
+    const troops = Math.floor(params.myPlayer.troops() * 0.2);
+    if (troops <= 0) {
+      params.closeMenu();
+      return;
+    }
+    if (params.uiState) {
+      params.uiState.pendingParadrop = {
+        airstripId: airstrip.id(),
+        troops,
+      };
+    }
+    params.closeMenu();
+  },
+};
+
 export const buildMenuElement: MenuElement = {
   id: Slot.Build,
   name: "build",
@@ -666,7 +716,7 @@ export const rootMenuElement: MenuElement = {
     const menuItems: (MenuElement | null)[] = [
       infoMenuElement,
       ...(isOwnTerritory
-        ? [deleteUnitElement, allyRequestElement, buildMenuElement]
+        ? [deleteUnitElement, allyRequestElement, buildMenuElement, paradropElement]
         : [
             isAllied && !isDisconnected ? allyBreakElement : boatMenuElement,
             inExtensionWindow ? allyExtendElement : allyRequestElement,

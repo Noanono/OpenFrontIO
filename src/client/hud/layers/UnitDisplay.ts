@@ -16,6 +16,8 @@ import { ToggleStructureEvent } from "../../InputHandler";
 import { UIState } from "../../UIState";
 import { renderNumber, translateText } from "../../Utils";
 const warshipIcon = assetUrl("images/BattleshipIconWhite.svg");
+const airStripIcon = assetUrl("images/AirstripIconWhite.svg");
+const antiAirIcon = assetUrl("images/AntiAirIconWhite.svg");
 const cityIcon = assetUrl("images/CityIconWhite.svg");
 const factoryIcon = assetUrl("images/FactoryIconWhite.svg");
 const goldCoinIcon = assetUrl("images/GoldCoinIcon.svg");
@@ -41,6 +43,8 @@ export class UnitDisplay extends LitElement implements Controller {
   private _port = 0;
   private _defensePost = 0;
   private _samLauncher = 0;
+  private _airstrips = 0;
+  private _antiAir = 0;
   private allDisabled = false;
   private _hoveredUnit: PlayerBuildableUnitType | null = null;
 
@@ -101,6 +105,8 @@ export class UnitDisplay extends LitElement implements Controller {
     this._samLauncher = player.totalUnitLevels(UnitType.SAMLauncher);
     this._factories = player.totalUnitLevels(UnitType.Factory);
     this._warships = player.totalUnitLevels(UnitType.Warship);
+    this._airstrips = player.totalUnitLevels(UnitType.Airstrip);
+    this._antiAir = player.totalUnitLevels(UnitType.AntiAir);
     this.requestUpdate();
   }
 
@@ -171,6 +177,20 @@ export class UnitDisplay extends LitElement implements Controller {
             UnitType.Warship,
             "warship",
             this.keybinds["buildWarship"]?.key ?? "7",
+          )}
+          ${this.renderUnitItem(
+            airStripIcon,
+            this._airstrips,
+            UnitType.Airstrip,
+            "airstrip",
+            "",
+          )}
+          ${this.renderUnitItem(
+            antiAirIcon,
+            this._antiAir,
+            UnitType.AntiAir,
+            "anti_air",
+            "",
           )}
           ${this.renderUnitItem(
             atomBombIcon,

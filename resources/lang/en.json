@@ -788,7 +788,10 @@
     "atom_bomb": "Atom Bomb",
     "hydrogen_bomb": "Hydrogen Bomb",
     "mirv": "MIRV",
-    "factory": "Factory"
+    "factory": "Factory",
+    "airstrip": "Airstrip",
+    "anti_air": "Anti-Air Defense",
+    "paradrop_plane": "Paradrop Plane"
   },
   "user_setting": {
     "title": "Settings",
@@ -1034,7 +1037,9 @@
       "port": "Sends trade ships to generate gold",
       "defense_post": "Increases defenses of nearby borders",
       "city": "Increases max population",
-      "factory": "Creates railroads and spawns trains"
+      "factory": "Creates railroads and spawns trains",
+      "airstrip": "Launch paradrops to deploy troops anywhere on the map",
+      "anti_air": "Intercepts enemy paradrops passing through its range"
     },
     "warship_shift_hint": "Hold Shift and drag to select multiple warships at once",
     "not_enough_money": "Not enough money"
@@ -1112,7 +1117,14 @@
     "unit_captured_by_enemy": "Your {unit} was captured by {name}",
     "captured_enemy_unit": "Captured {unit} from {name}",
     "unit_destroyed": "Your {unit} was destroyed",
-    "no_boats_available": "No boats available, max {max}"
+    "no_boats_available": "No boats available, max {max}",
+    "paradrop_not_enough_gold": "Not enough gold for paradrop (need {need}, have {have})",
+    "paradrop_not_enough_troops": "Not enough troops for paradrop (need {need}, have {have})",
+    "not_enough_gold": "Not enough gold",
+    "not_enough_troops": "Not enough troops",
+    "paradrop_intercepted": "Your paradrop was fully intercepted by enemy Anti-Air!",
+    "paradrop_anti_air_intercept": "Anti-Air intercepted {intercepted} paratroopers from {name}",
+    "paradrop_reinforced": "Paradrop landed: {troops} troops reinforced your territory"
   },
   "player_type": {
     "player": "Player",
@@ -1281,7 +1293,9 @@
   },
   "radial_menu": {
     "delete_unit_title": "Delete Unit",
-    "delete_unit_description": "Click to delete the nearest unit"
+    "delete_unit_description": "Click to delete the nearest unit",
+    "paradrop_title": "Launch Paradrop",
+    "paradrop_description": "Select a landing zone to paradrop 20% of your troops"
   },
   "discord_user_header": {
     "avatar_alt": "Avatar"

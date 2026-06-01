@@ -1240,7 +1240,11 @@ export class PlayerImpl implements Player {
       case UnitType.SAMLauncher:
       case UnitType.City:
       case UnitType.Factory:
+      case UnitType.Airstrip:
+      case UnitType.AntiAir:
         return this.landBasedStructureSpawn(targetTile, validTiles);
+      case UnitType.ParadropPlane:
+        return targetTile;
       default:
         assertNever(unitType);
     }

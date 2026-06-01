@@ -1,5 +1,7 @@
 import { Execution, Game, Player, Tick, Unit, UnitType } from "../game/Game";
 import { TileRef } from "../game/GameMap";
+import { AntiAirExecution } from "./AntiAirExecution";
+import { AirstripExecution } from "./AirstripExecution";
 import { CityExecution } from "./CityExecution";
 import { DefensePostExecution } from "./DefensePostExecution";
 import { FactoryExecution } from "./FactoryExecution";
@@ -144,6 +146,12 @@ export class ConstructionExecution implements Execution {
       case UnitType.Factory:
         this.mg.addExecution(new FactoryExecution(this.structure!));
         break;
+      case UnitType.Airstrip:
+        this.mg.addExecution(new AirstripExecution(this.structure!));
+        break;
+      case UnitType.AntiAir:
+        this.mg.addExecution(new AntiAirExecution(this.structure!));
+        break;
       default:
         console.warn(
           `unit type ${this.constructionType} cannot be constructed`,
@@ -160,6 +168,8 @@ export class ConstructionExecution implements Execution {
       case UnitType.SAMLauncher:
       case UnitType.City:
       case UnitType.Factory:
+      case UnitType.Airstrip:
+      case UnitType.AntiAir:
         return true;
       default:
         return false;

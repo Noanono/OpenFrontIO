@@ -6,6 +6,7 @@ import { UnitView } from "../../core/game/GameView";
 const atomBombSprite = assetUrl("sprites/atombomb.png");
 const hydrogenBombSprite = assetUrl("sprites/hydrogenbomb.png");
 const mirvSprite = assetUrl("sprites/mirv2.png");
+const paradropPlaneSprite = assetUrl("sprites/paradropPlane.png");
 const samMissileSprite = assetUrl("sprites/samMissile.png");
 const tradeShipSprite = assetUrl("sprites/tradeship.png");
 const trainCarriageSprite = assetUrl("sprites/trainCarriage.png");
@@ -27,6 +28,7 @@ const SPRITE_CONFIG: Partial<Record<UnitType | TrainTypeSprite, string>> = {
   [UnitType.TransportShip]: transportShipSprite,
   [UnitType.Warship]: warshipSprite,
   [UnitType.SAMMissile]: samMissileSprite,
+  [UnitType.ParadropPlane]: paradropPlaneSprite,
   [UnitType.AtomBomb]: atomBombSprite,
   [UnitType.HydrogenBomb]: hydrogenBombSprite,
   [UnitType.TradeShip]: tradeShipSprite,

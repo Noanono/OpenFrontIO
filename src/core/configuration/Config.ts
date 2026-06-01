@@ -406,6 +406,31 @@ export class Config {
           upgradable: true,
         };
         break;
+      case UnitType.Airstrip:
+        info = {
+          cost: this.costWrapper(
+            (numUnits: number) =>
+              Math.min(1_000_000, (numUnits + 1) * 500_000),
+            UnitType.Airstrip,
+          ),
+          constructionDuration: this.instantBuild() ? 0 : 15 * 10,
+        };
+        break;
+      case UnitType.AntiAir:
+        info = {
+          cost: this.costWrapper(
+            (numUnits: number) =>
+              Math.min(1_500_000, (numUnits + 1) * 750_000),
+            UnitType.AntiAir,
+          ),
+          constructionDuration: this.instantBuild() ? 0 : 20 * 10,
+        };
+        break;
+      case UnitType.ParadropPlane:
+        info = {
+          cost: () => 0n,
+        };
+        break;
       case UnitType.Train:
         info = {
           cost: () => 0n,
@@ -875,6 +900,22 @@ export class Config {
 
   defaultSamMissileSpeed(): number {
     return 12;
+  }
+
+  antiAirRadius(): number {
+    return 50;
+  }
+
+  antiAirInterceptionRate(): number {
+    return 0.4;
+  }
+
+  paradropSpeed(): number {
+    return 5;
+  }
+
+  paradropTroopCost(troops: number): bigint {
+    return BigInt(troops) * 10n;
   }
 
   // Humans can be soldiers, soldiers attacking, soldiers in boat etc.

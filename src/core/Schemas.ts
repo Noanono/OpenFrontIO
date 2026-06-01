@@ -48,6 +48,7 @@ export type Intent =
   | EmbargoAllIntent
   | UpgradeStructureIntent
   | DeleteUnitIntent
+  | ParadropIntent
   | KickPlayerIntent
   | TogglePauseIntent
   | UpdateGameConfigIntent
@@ -80,6 +81,7 @@ export type AllianceExtensionIntent = z.infer<
   typeof AllianceExtensionIntentSchema
 >;
 export type DeleteUnitIntent = z.infer<typeof DeleteUnitIntentSchema>;
+export type ParadropIntent = z.infer<typeof ParadropIntentSchema>;
 export type KickPlayerIntent = z.infer<typeof KickPlayerIntentSchema>;
 export type TogglePauseIntent = z.infer<typeof TogglePauseIntentSchema>;
 export type UpdateGameConfigIntent = z.infer<
@@ -431,6 +433,13 @@ export const DeleteUnitIntentSchema = z.object({
   unitId: z.number(),
 });
 
+export const ParadropIntentSchema = z.object({
+  type: z.literal("paradrop"),
+  unitId: z.number().int().min(0),
+  tile: z.number().int().min(0),
+  troops: z.number().int().min(1).max(100_000_000),
+});
+
 export const QuickChatIntentSchema = z.object({
   type: z.literal("quick_chat"),
   recipient: ID,
@@ -485,6 +494,7 @@ const IntentSchema = z.discriminatedUnion("type", [
   QuickChatIntentSchema,
   AllianceExtensionIntentSchema,
   DeleteUnitIntentSchema,
+  ParadropIntentSchema,
   KickPlayerIntentSchema,
   TogglePauseIntentSchema,
   UpdateGameConfigIntentSchema,

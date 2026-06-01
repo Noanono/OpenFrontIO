@@ -138,6 +138,14 @@ export class SendDeleteUnitIntentEvent implements GameEvent {
   constructor(public readonly unitId: number) {}
 }
 
+export class SendParadropIntentEvent implements GameEvent {
+  constructor(
+    public readonly unitId: number,
+    public readonly tile: number,
+    public readonly troops: number,
+  ) {}
+}
+
 export class CancelAttackIntentEvent implements GameEvent {
   constructor(public readonly attackID: string) {}
 }
@@ -256,6 +264,10 @@ export class Transport {
 
     this.eventBus.on(SendDeleteUnitIntentEvent, (e) =>
       this.onSendDeleteUnitIntent(e),
+    );
+
+    this.eventBus.on(SendParadropIntentEvent, (e) =>
+      this.onSendParadropIntent(e),
     );
 
     this.eventBus.on(SendKickPlayerIntentEvent, (e) =>
@@ -630,6 +642,15 @@ export class Transport {
     this.sendIntent({
       type: "delete_unit",
       unitId: event.unitId,
+    });
+  }
+
+  private onSendParadropIntent(event: SendParadropIntentEvent) {
+    this.sendIntent({
+      type: "paradrop",
+      unitId: event.unitId,
+      tile: event.tile,
+      troops: event.troops,
     });
   }
 

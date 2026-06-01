@@ -61,6 +61,7 @@ import {
   SendBoatAttackIntentEvent,
   SendBreakAllianceIntentEvent,
   SendHashEvent,
+  SendParadropIntentEvent,
   SendSpawnIntentEvent,
   SendUpgradeStructureIntentEvent,
   Transport,
@@ -871,6 +872,17 @@ export class ClientGameRunner {
     }
     console.log(`clicked cell ${cell}`);
     const tile = this.gameView.ref(cell.x, cell.y);
+
+    // Handle pending paradrop target selection
+    if (this.renderer.uiState.pendingParadrop) {
+      const { airstripId, troops } = this.renderer.uiState.pendingParadrop;
+      this.renderer.uiState.pendingParadrop = null;
+      this.eventBus.emit(
+        new SendParadropIntentEvent(airstripId, tile, troops),
+      );
+      return;
+    }
+
     if (
       this.gameView.isLand(tile) &&
       !this.gameView.hasOwner(tile) &&

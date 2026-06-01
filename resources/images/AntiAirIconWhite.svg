@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Missile going up -->
+  <line x1="12" y1="2" x2="12" y2="14"/>
+  <polygon points="12,2 10,7 14,7"/>
+  <!-- Base/launcher -->
+  <rect x="9" y="14" width="6" height="3" rx="1"/>
+  <!-- Radar waves -->
+  <path d="M5 8 Q8 5 12 5 Q16 5 19 8" fill="none"/>
+  <path d="M3 5 Q7 1 12 1 Q17 1 21 5" fill="none"/>
+  <!-- Ground -->
+  <line x1="4" y1="21" x2="20" y2="21"/>
+  <!-- Support -->
+  <line x1="12" y1="17" x2="12" y2="21"/>
+</svg>

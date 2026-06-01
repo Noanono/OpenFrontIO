@@ -12,6 +12,7 @@ import {
   SendDonateTroopsIntentEvent,
   SendEmbargoIntentEvent,
   SendEmojiIntentEvent,
+  SendParadropIntentEvent,
   SendSpawnIntentEvent,
   SendTargetPlayerIntentEvent,
 } from "../../Transport";
@@ -92,5 +93,9 @@ export class PlayerActionHandler {
 
   handleDeleteUnit(unitId: number) {
     this.eventBus.emit(new SendDeleteUnitIntentEvent(unitId));
+  }
+
+  handleParadrop(unitId: number, tile: TileRef, troops: number) {
+    this.eventBus.emit(new SendParadropIntentEvent(unitId, tile, troops));
   }
 }
