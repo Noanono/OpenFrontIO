@@ -1,5 +1,6 @@
 import http from "http";
 import { WebSocket, WebSocketServer } from "ws";
+import { GameEnv } from "../core/configuration/Config";
 import { PublicGameInfo, PublicGames } from "../core/Schemas";
 import { GameManager } from "./GameManager";
 import {
@@ -8,6 +9,7 @@ import {
   WorkerReady,
 } from "./IPCBridgeSchema";
 import { logger } from "./Logger";
+import { ServerEnv } from "./ServerEnv";
 
 export class WorkerLobbyService {
   private readonly lobbiesWss: WebSocketServer;
@@ -98,8 +100,27 @@ export class WorkerLobbyService {
     process.send?.({ type: "lobbyList", lobbies } satisfies WorkerLobbyList);
   }
 
+  private isAllowedOrigin(origin: string | undefined): boolean {
+    if (!origin) return false;
+    if (ServerEnv.env() === GameEnv.Dev) {
+      return /^https?:\/\/localhost(:\d+)?$/.test(origin);
+    }
+    const audience = ServerEnv.jwtAudience();
+    return (
+      origin === `https://${audience}` ||
+      origin === `https://www.${audience}`
+    );
+  }
+
   private setupUpgradeHandler() {
     this.server.on("upgrade", (request, socket, head) => {
+      const origin = request.headers.origin;
+      if (!this.isAllowedOrigin(origin)) {
+        this.log.warn("WebSocket upgrade rejected: invalid origin", { origin });
+        socket.write("HTTP/1.1 403 Forbidden\r\n\r\n");
+        socket.destroy();
+        return;
+      }
       const pathname = request.url ?? "";
       if (pathname === "/lobbies" || pathname.endsWith("/lobbies")) {
         this.lobbiesWss.handleUpgrade(request, socket, head, (ws) => {
