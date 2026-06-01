@@ -183,7 +183,9 @@ export class GameServer {
     if (gameConfig.waterNukes !== undefined) {
       this.gameConfig.waterNukes = gameConfig.waterNukes ?? undefined;
     }
-    this.gameConfig.hostCheats = gameConfig.hostCheats;
+    if (gameConfig.hostCheats !== undefined) {
+      this.gameConfig.hostCheats = gameConfig.hostCheats;
+    }
   }
 
   private isKicked(clientID: ClientID): boolean {
@@ -565,6 +567,12 @@ export class GameServer {
           }
           case "hash": {
             client.hashes.set(clientMsg.turnNumber, clientMsg.hash);
+            // Prune old entries to prevent unbounded memory growth.
+            const MAX_STORED_HASHES = 20;
+            if (client.hashes.size > MAX_STORED_HASHES) {
+              const oldestKey = client.hashes.keys().next().value;
+              if (oldestKey !== undefined) client.hashes.delete(oldestKey);
+            }
             break;
           }
           case "winner": {
