@@ -55,6 +55,10 @@ export async function startWorker() {
 
   const gm = new GameManager(log);
 
+  // Start periodic JWK refresh (every 10 minutes) so key rotation
+  // is picked up without a server restart.
+  ServerEnv.startJwkRefresh();
+
   // Initialize lobby service (handles WebSocket upgrade routing)
   const lobbyService = new WorkerLobbyService(server, wss, gm, log);
 
@@ -463,12 +467,13 @@ export async function startWorker() {
               ws.close(1002, "Unauthorized: Turnstile token rejected");
               return;
             case "error":
-              // Fail open, allow the client to join.
               log.error("Turnstile token error", {
                 persistentID: persistentId,
                 gameID: clientMsg.gameID,
                 reason: turnstileResult.reason,
               });
+              ws.close(1002, "Unauthorized: Turnstile verification failed");
+              return;
           }
         }
 

@@ -19,6 +19,32 @@ const JwksSchema = z.object({
 export class ServerEnv {
   private static readonly gameEnv: GameEnv = parseGameEnv(process.env.GAME_ENV);
   private static publicKey: JWK | null = null;
+  private static jwkRefreshInterval: ReturnType<typeof setInterval> | null =
+    null;
+
+  static startJwkRefresh(intervalMs = 10 * 60 * 1000): void {
+    if (ServerEnv.jwkRefreshInterval) return;
+    ServerEnv.jwkRefreshInterval = setInterval(async () => {
+      try {
+        await ServerEnv.refreshPublicKey();
+      } catch (e) {
+        console.error("Background JWK refresh failed:", e);
+      }
+    }, intervalMs);
+  }
+
+  private static async refreshPublicKey(): Promise<void> {
+    const jwksUrl = ServerEnv.jwtIssuer() + "/.well-known/jwks.json";
+    const response = await fetch(jwksUrl);
+    if (!response.ok) {
+      throw new Error(`JWKS fetch failed: ${response.status}`);
+    }
+    const result = JwksSchema.safeParse(await response.json());
+    if (!result.success) {
+      throw new Error("Invalid JWKS: " + z.prettifyError(result.error));
+    }
+    ServerEnv.publicKey = result.data.keys[0];
+  }
 
   // Values that also flow to the client via index.html, but on the server
   // are read from process.env directly. Server code never reaches into
@@ -91,21 +117,8 @@ export class ServerEnv {
   }
   static async jwkPublicKey(): Promise<JWK> {
     if (ServerEnv.publicKey) return ServerEnv.publicKey;
-    const jwksUrl = ServerEnv.jwtIssuer() + "/.well-known/jwks.json";
-    console.log(`Fetching JWKS from ${jwksUrl}`);
-    const response = await fetch(jwksUrl);
-    if (!response.ok) {
-      const body = await response.text();
-      throw new Error(`JWKS fetch failed: ${response.status} ${body}`);
-    }
-    const result = JwksSchema.safeParse(await response.json());
-    if (!result.success) {
-      const error = z.prettifyError(result.error);
-      console.error("Error parsing JWKS", error);
-      throw new Error("Invalid JWKS");
-    }
-    ServerEnv.publicKey = result.data.keys[0];
-    return ServerEnv.publicKey;
+    await ServerEnv.refreshPublicKey();
+    return ServerEnv.publicKey!;
   }
   static turnIntervalMs(): number {
     return 100;
