@@ -154,10 +154,10 @@ export const ClanTagSchema = z
   .nullable();
 
 const ClientInfoSchema = z.object({
-  clientID: z.string(),
+  clientID: ID,
   username: UsernameSchema,
   clanTag: ClanTagSchema,
-  friends: z.array(z.string()).optional(),
+  friends: z.array(ID).max(100).optional(),
 });
 
 export const GameInfoSchema = z.object({
@@ -232,7 +232,7 @@ export const GameConfigSchema = z.object({
       isRandomSpawn: z.boolean().optional(),
       isCrowded: z.boolean().optional(),
       isHardNations: z.boolean().optional(),
-      startingGold: z.number().int().min(0).optional(),
+      startingGold: z.number().int().min(0).max(1_000_000_000).optional(),
       goldMultiplier: z.number().min(0.1).max(1000).optional(),
       isAlliancesDisabled: z.boolean().optional(),
       isPortsDisabled: z.boolean().optional(),
@@ -257,9 +257,9 @@ export const GameConfigSchema = z.object({
   disableClanTags: z.boolean().optional(),
   waterNukes: z.boolean().nullable().optional(),
   randomSpawn: z.boolean(),
-  maxPlayers: z.number().optional(),
+  maxPlayers: z.number().int().min(1).max(500).optional(),
   maxTimerValue: z.number().int().min(1).max(120).nullable().optional(), // In minutes
-  spawnImmunityDuration: z.number().int().min(0).nullable().optional(), // In ticks
+  spawnImmunityDuration: z.number().int().min(0).max(18_000).nullable().optional(), // In ticks
   disabledUnits: z.enum(UnitType).array().optional(),
   playerTeams: TeamCountConfigSchema.optional(),
   goldMultiplier: z.number().min(0.1).max(1000).nullable().optional(),
@@ -339,13 +339,13 @@ export const AttackIntentSchema = z.object({
 
 export const SpawnIntentSchema = z.object({
   type: z.literal("spawn"),
-  tile: z.number(),
+  tile: z.number().int().min(0),
 });
 
 export const BoatAttackIntentSchema = z.object({
   type: z.literal("boat"),
   troops: z.number().nonnegative(),
-  dst: z.number(),
+  dst: z.number().int().min(0),
 });
 
 export const AllianceRequestIntentSchema = z.object({
@@ -400,7 +400,7 @@ export const DonateTroopIntentSchema = z.object({
 export const BuildUnitIntentSchema = z.object({
   type: z.literal("build_unit"),
   unit: z.enum(UnitType),
-  tile: z.number(),
+  tile: z.number().int().min(0),
   rocketDirectionUp: z.boolean().optional(),
 });
 
@@ -412,7 +412,7 @@ export const UpgradeStructureIntentSchema = z.object({
 
 export const CancelAttackIntentSchema = z.object({
   type: z.literal("cancel_attack"),
-  attackID: z.string(),
+  attackID: z.string().regex(/^[A-Za-z0-9_-]{1,64}$/),
 });
 
 export const CancelBoatIntentSchema = z.object({
@@ -422,8 +422,8 @@ export const CancelBoatIntentSchema = z.object({
 
 export const MoveWarshipIntentSchema = z.object({
   type: z.literal("move_warship"),
-  unitIds: z.array(z.number().int()).nonempty(),
-  tile: z.number(),
+  unitIds: z.array(z.number().int().min(0)).nonempty().max(50),
+  tile: z.number().int().min(0),
 });
 
 export const DeleteUnitIntentSchema = z.object({
@@ -501,7 +501,7 @@ export type StampedIntent = Intent & { clientID: ClientID };
 
 export const TurnSchema = z.object({
   turnNumber: z.number(),
-  intents: StampedIntentSchema.array(),
+  intents: StampedIntentSchema.array().max(500),
   // The hash of the game state at the end of the turn.
   hash: z.number().nullable().optional(),
 });
@@ -519,7 +519,7 @@ export const FlagName = z
     },
   );
 
-export const FlagSchema = z.string();
+export const FlagSchema = z.string().max(65_536);
 
 export const PlayerPatternSchema = z.object({
   name: CosmeticNameSchema,
@@ -683,14 +683,14 @@ export const ClientJoinMessageSchema = z.object({
   clanTag: ClanTagSchema,
   // Server replaces the refs with the actual cosmetic data.
   cosmetics: PlayerCosmeticRefsSchema.optional(),
-  turnstileToken: z.string().nullable(),
+  turnstileToken: z.string().max(2_048).nullable(),
 });
 
 export const ClientRejoinMessageSchema = z.object({
   type: z.literal("rejoin"),
   gameID: ID,
   // Note: clientID is NOT sent - server looks it up from persistentID in token
-  lastTurn: z.number(),
+  lastTurn: z.number().int().min(0),
   token: TokenSchema,
 });
 
