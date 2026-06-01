@@ -84,7 +84,6 @@ export async function startMaster() {
 
   // Generate admin token for worker authentication
   const ADMIN_TOKEN = crypto.randomBytes(16).toString("hex");
-  process.env.ADMIN_TOKEN = ADMIN_TOKEN;
 
   const INSTANCE_ID =
     ServerEnv.env() === GameEnv.Dev
