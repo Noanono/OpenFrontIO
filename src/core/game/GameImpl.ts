@@ -235,7 +235,12 @@ export class GameImpl implements Game {
     if (id === 0) {
       return this.terraNullius();
     }
-    return this._playersBySmallID[id - 1];
+    const player = this._playersBySmallID[id - 1];
+    if (player === undefined) {
+      console.error(`playerBySmallID: id ${id} out of range (max ${this._playersBySmallID.length})`);
+      return this.terraNullius();
+    }
+    return player;
   }
   map(): GameMap {
     return this._map;
