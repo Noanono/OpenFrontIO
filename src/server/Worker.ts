@@ -243,6 +243,24 @@ export async function startWorker() {
       }
       const gameRecord = result.data;
 
+      const authHeader = req.headers.authorization;
+      if (!authHeader?.startsWith("Bearer ")) {
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+      const tokenResult = await verifyClientToken(authHeader.substring("Bearer ".length));
+      if (tokenResult.type === "error") {
+        log.warn("archive_singleplayer_game: invalid token", { message: tokenResult.message });
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+      const playerPersistentID = gameRecord.info.players[0]?.persistentID;
+      if (!playerPersistentID || tokenResult.persistentId !== playerPersistentID) {
+        log.warn("archive_singleplayer_game: token persistentID mismatch", {
+          token: tokenResult.persistentId,
+          player: playerPersistentID,
+        });
+        return res.status(403).json({ error: "Forbidden" });
+      }
+
       if (gameRecord.info.config.gameType !== GameType.Singleplayer) {
         log.warn(
           `cannot archive singleplayer with game type ${gameRecord.info.config.gameType}`,

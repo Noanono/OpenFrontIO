@@ -18,7 +18,7 @@ import {
   decompressGameRecord,
   replacer,
 } from "../core/Util";
-import { getPersistentID } from "./Auth";
+import { getPlayToken, getPersistentID } from "./Auth";
 import { LobbyConfig } from "./ClientGameRunner";
 import {
   GameSpeedDownIntentEvent,
@@ -303,13 +303,15 @@ export class LocalServer {
 
     const jsonString = JSON.stringify(result.data, replacer);
 
-    compress(jsonString)
-      .then((compressedData) => {
+    getPlayToken()
+      .then((playToken) => compress(jsonString).then((compressedData) => ({ playToken, compressedData })))
+      .then(({ playToken, compressedData }) => {
         return fetch(`/${workerPath}/api/archive_singleplayer_game`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
             "Content-Encoding": "gzip",
+            Authorization: `Bearer ${playToken}`,
           },
           body: compressedData,
           keepalive: true, // Ensures request completes even if page unloads
