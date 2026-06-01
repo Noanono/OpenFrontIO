@@ -43,6 +43,8 @@ const KICK_REASON_TOO_MUCH_DATA = "kick_reason.too_much_data";
 const KICK_REASON_INVALID_MESSAGE = "kick_reason.invalid_message";
 
 export class GameServer {
+  private static readonly MAX_REPLAY_TURNS = 500;
+
   private sentDesyncMessageClients = new Set<ClientID>();
 
   private intentRateLimiter = new ClientMsgRateLimiter();
@@ -809,7 +811,9 @@ export class GameServer {
       ws.send(
         JSON.stringify({
           type: "start",
-          turns: this.turns.slice(lastTurn),
+          turns: this.turns.slice(
+            Math.max(lastTurn, this.turns.length - GameServer.MAX_REPLAY_TURNS),
+          ),
           gameStartInfo: this.wireGameStartInfo,
           lobbyCreatedAt: this.createdAt,
           myClientID: client.clientID,
