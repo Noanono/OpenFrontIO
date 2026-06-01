@@ -109,6 +109,24 @@ export async function startWorker() {
   app.set("trust proxy", 3);
   app.use(compression());
 
+  // Security headers
+  app.use((_req, res, next) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Frame-Options", "DENY");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    res.setHeader(
+      "Permissions-Policy",
+      "geolocation=(), camera=(), microphone=()",
+    );
+    if (ServerEnv.env() !== GameEnv.Dev) {
+      res.setHeader(
+        "Strict-Transport-Security",
+        "max-age=63072000; includeSubDomains",
+      );
+    }
+    next();
+  });
+
   app.use(
     express.static(path.join(__dirname, "../../out"), {
       setHeaders: (res) => {
