@@ -800,6 +800,13 @@ export class GameServer {
       isLobbyCreator: this.lobbyCreatorID === client.clientID,
     });
 
+    // If client missed too many turns, we can't replay cleanly.
+    // Close so they reconnect fresh rather than receiving corrupted state.
+    if (this.turns.length - lastTurn > GameServer.MAX_REPLAY_TURNS) {
+      ws.close(1008, "Reconnect: too many turns missed, please rejoin");
+      return;
+    }
+
     try {
       if (ws.readyState !== WebSocket.OPEN) {
         this.log.warn(`WebSocket not open, skipping start message`, {
@@ -811,9 +818,7 @@ export class GameServer {
       ws.send(
         JSON.stringify({
           type: "start",
-          turns: this.turns.slice(
-            Math.max(lastTurn, this.turns.length - GameServer.MAX_REPLAY_TURNS),
-          ),
+          turns: this.turns.slice(lastTurn),
           gameStartInfo: this.wireGameStartInfo,
           lobbyCreatedAt: this.createdAt,
           myClientID: client.clientID,
