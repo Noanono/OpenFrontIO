@@ -101,9 +101,9 @@ export class WorkerLobbyService {
   }
 
   private isAllowedOrigin(origin: string | undefined): boolean {
-    if (!origin) return false;
+    if (!origin) return true;
     if (ServerEnv.env() === GameEnv.Dev) {
-      return /^https?:\/\/localhost(:\d+)?$/.test(origin);
+      return true;
     }
     const audience = ServerEnv.jwtAudience();
     return (
