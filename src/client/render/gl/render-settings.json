@@ -113,6 +113,14 @@
       "Missile Silo": {
         "scale": 1.55,
         "iconFill": 0.85
+      },
+      "Airstrip": {
+        "scale": 1,
+        "iconFill": 0.85
+      },
+      "Anti-Air": {
+        "scale": 1.2,
+        "iconFill": 0.9
       }
     },
     "highlightOutlineWidth": 0.04,
@@ -329,6 +337,14 @@
     "Train": {
       "radius": 8,
       "intensity": 2
+    },
+    "Airstrip": {
+      "radius": 10,
+      "intensity": 0.8
+    },
+    "Anti-Air": {
+      "radius": 8,
+      "intensity": 0.9
     },
     "Paradrop Plane": {
       "radius": 8,
