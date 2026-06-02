@@ -732,6 +732,9 @@ export interface Player {
   largestClusterBoundingBox: { min: Cell; max: Cell } | null;
   lastTileChange(): Tick;
 
+  paradropClusterHoldTicks(): number;
+  setParadropClusterHold(ticks: number): void;
+
   isDisconnected(): boolean;
   markDisconnected(isDisconnected: boolean): void;
 

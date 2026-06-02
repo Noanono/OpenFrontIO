@@ -1295,7 +1295,7 @@
     "delete_unit_title": "Delete Unit",
     "delete_unit_description": "Click to delete the nearest unit",
     "paradrop_title": "Launch Paradrop",
-    "paradrop_description": "Select a landing zone to paradrop 20% of your troops"
+    "paradrop_description": "Select a landing zone to paradrop 20% of your troops (Cost: {cost} gold)"
   },
   "discord_user_header": {
     "avatar_alt": "Avatar"

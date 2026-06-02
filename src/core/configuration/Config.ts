@@ -914,7 +914,13 @@ export class Config {
     return 5;
   }
 
-  paradropTroopCost(troops: number): bigint {
+  paradropTroopCost(troops: number, player: Player | PlayerView): bigint {
+    if (
+      player.type() === PlayerType.Human &&
+      this.hasInfiniteGoldFor(player)
+    ) {
+      return 0n;
+    }
     return BigInt(troops) * 10n;
   }
 

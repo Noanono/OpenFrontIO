@@ -69,6 +69,7 @@ class Donation {
 export class PlayerImpl implements Player {
   public _lastTileChange: number = 0;
   public _pseudo_random: PseudoRandom;
+  public _paradropClusterHoldTicks: number = 0;
 
   private _gold: bigint;
   private _troops: bigint;
@@ -1414,6 +1415,17 @@ export class PlayerImpl implements Player {
   }
   lastTileChange(): Tick {
     return this._lastTileChange;
+  }
+
+  paradropClusterHoldTicks(): number {
+    return this._paradropClusterHoldTicks;
+  }
+
+  setParadropClusterHold(ticks: number): void {
+    this._paradropClusterHoldTicks = Math.max(
+      this._paradropClusterHoldTicks,
+      ticks,
+    );
   }
 
   isDisconnected(): boolean {

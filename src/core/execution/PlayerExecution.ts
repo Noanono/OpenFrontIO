@@ -94,17 +94,28 @@ export class PlayerExecution implements Execution {
       }
     }
 
+    if (this.player.paradropClusterHoldTicks() > 0) {
+      this.player.setParadropClusterHold(
+        this.player.paradropClusterHoldTicks() - 1,
+      );
+    }
+
     if (
       ticks - this.lastCalc > this.ticksPerClusterCalc ||
       this.player.numTilesOwned() < 100
     ) {
       if (this.player.lastTileChange() >= this.lastCalc) {
-        this.lastCalc = ticks;
-        const start = performance.now();
-        this.removeClusters();
-        const end = performance.now();
-        if (end - start > 1000) {
-          console.log(`player ${this.player.name()}, took ${end - start}ms`);
+        // While the paradrop hold is active, do not auto-remove isolated clusters.
+        // The paradropped tile(s) form a small isolated cluster that would otherwise
+        // be treated as an enclave and instantly removed.
+        if (this.player.paradropClusterHoldTicks() === 0) {
+          this.lastCalc = ticks;
+          const start = performance.now();
+          this.removeClusters();
+          const end = performance.now();
+          if (end - start > 1000) {
+            console.log(`player ${this.player.name()}, took ${end - start}ms`);
+          }
         }
       }
     }

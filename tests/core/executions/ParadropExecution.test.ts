@@ -86,13 +86,12 @@ describe("ParadropExecution", () => {
     defender = game.player("defender");
   });
 
-  test("deducts gold and troops on init", async () => {
+  test("deducts gold on init; troops are committed at landing", async () => {
     const airstrip = attacker.buildUnit(
       UnitType.Airstrip,
       game.ref(10, 10),
       {},
     );
-    // TROOPS (1000) must exceed one tick of income so net change is negative
     const TROOPS = 1000;
     attacker.addGold(1_000_000n);
     const goldBefore = attacker.gold();
@@ -101,13 +100,13 @@ describe("ParadropExecution", () => {
     game.addExecution(
       new ParadropExecution(attacker, airstrip, game.ref(100, 100), TROOPS),
     );
-    // One tick: PlayerExecution adds income first, then ParadropExecution.init deducts
+    // One tick: only gold is deducted on init; troops stay until the plane lands
     game.executeNextTick();
 
     // Gold cost (1000 * 10 = 10000) >> gold income per tick (~100)
     expect(attacker.gold()).toBeLessThan(goldBefore);
-    // Troop cost (1000) >> troop income per tick (~290 for 25k troops)
-    expect(attacker.troops()).toBeLessThan(troopsBefore);
+    // Troops are NOT deducted on init — they remain until the plane lands
+    expect(attacker.troops()).toBeGreaterThanOrEqual(troopsBefore);
   });
 
   test("fails when not enough gold", async () => {
@@ -252,7 +251,7 @@ describe("ParadropExecution", () => {
 
     const exec = new ParadropExecution(attacker, airstrip, targetTile, 100);
     game.addExecution(exec);
-    // Flight from (10,10) to (150,10) = 140 steps at speed 5 = 28 flight ticks + 1 init = 29 total.
+    // Flight from (10,10) to (150,10) = 140 steps at speed 5 = 28 flight ticks + 1 init.
     // Checking right after landing (before defender's next tick can retake the isolated tile).
     executeTicks(game, 29);
 
@@ -260,6 +259,54 @@ describe("ParadropExecution", () => {
     expect(exec.isActive()).toBe(false);
     // land() calls conquer(targetTile) before adding AttackExecution
     expect(game.owner(targetTile)).toBe(attacker);
+  });
+
+  test("landing on enemy territory restores unused troops", async () => {
+    // The paradrop's troops were deducted at landing (not init), and the
+    // resulting AttackExecution should return any survivors to the owner.
+    const airstrip = attacker.buildUnit(
+      UnitType.Airstrip,
+      game.ref(10, 10),
+      {},
+    );
+    attacker.addGold(10_000n);
+    const TROOPS = 1000;
+    const troopsBefore = attacker.troops();
+    const targetTile = game.ref(150, 10); // defender's spawn area
+
+    game.addExecution(
+      new ParadropExecution(attacker, airstrip, targetTile, TROOPS),
+    );
+    executeTicks(game, 40);
+
+    // After landing: troops are added back via AttackExecution's retreat.
+    // Net change = 0 (deducted at landing then added back) + tick income > 0.
+    expect(attacker.troops()).toBeGreaterThanOrEqual(troopsBefore);
+  });
+
+  test("landing on enemy territory triggers cluster protection", async () => {
+    // The freshly-paradropped tile is an isolated cluster surrounded by enemy
+    // territory. Without protection, removeClusters() would auto-delete it.
+    // The paradrop should set a hold so the foothold survives.
+    const airstrip = attacker.buildUnit(
+      UnitType.Airstrip,
+      game.ref(10, 10),
+      {},
+    );
+    attacker.addGold(10_000n);
+    const targetTile = game.ref(150, 10);
+
+    expect(attacker.paradropClusterHoldTicks()).toBe(0);
+
+    game.addExecution(
+      new ParadropExecution(attacker, airstrip, targetTile, 100),
+    );
+    // Advance past landing (28 flight ticks) + a few extra
+    executeTicks(game, 40);
+
+    // The hold was set on landing and decrements each tick — it should still
+    // be positive for a while, never dropping back to 0 within the hold window.
+    expect(attacker.paradropClusterHoldTicks()).toBeGreaterThan(0);
   });
 });
 

@@ -392,6 +392,10 @@ export class InputHandler {
           this.multiSelectionActive = false;
           this.eventBus.emit(new WarshipSelectionBoxCancelEvent());
         }
+        if (this.uiState.pendingParadrop) {
+          this.uiState.pendingParadrop = null;
+          this.canvas.style.cursor = "";
+        }
       }
 
       if (
@@ -717,10 +721,14 @@ export class InputHandler {
       }
 
       if (
+        this.uiState.pendingParadrop ||
         !this.userSettings.leftClickOpensMenu() ||
         event.shiftKey ||
         this.gameView.inSpawnPhase() // No Radial Menu during spawn phase, only spawn point selection
       ) {
+        if (this.uiState.pendingParadrop) {
+          this.canvas.style.cursor = "";
+        }
         this.eventBus.emit(new MouseUpEvent(event.x, event.y));
       } else {
         this.eventBus.emit(new ContextMenuEvent(event.clientX, event.clientY));
@@ -779,6 +787,9 @@ export class InputHandler {
     this.pointers.set(event.pointerId, event);
 
     if (!this.pointerDown) {
+      if (this.uiState.pendingParadrop) {
+        this.canvas.style.cursor = "crosshair";
+      }
       this.eventBus.emit(new MouseOverEvent(event.clientX, event.clientY));
       return;
     }
@@ -841,6 +852,11 @@ export class InputHandler {
     }
     if (this.uiState.ghostStructure !== null) {
       this.setGhostStructure(null);
+      return;
+    }
+    if (this.uiState.pendingParadrop) {
+      this.canvas.style.cursor = "";
+      this.eventBus.emit(new MouseUpEvent(event.clientX, event.clientY));
       return;
     }
     this.eventBus.emit(new ContextMenuEvent(event.clientX, event.clientY));

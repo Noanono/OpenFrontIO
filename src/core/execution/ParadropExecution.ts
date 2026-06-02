@@ -11,6 +11,15 @@ import { PathFinding } from "../pathfinding/PathFinder";
 import { PathStatus, SteppingPathFinder } from "../pathfinding/types";
 import { AttackExecution } from "./AttackExecution";
 
+/**
+ * Number of ticks during which the player's auto-cluster-removal (enclave
+ * cleanup) is suspended after a successful paradrop landing. This prevents the
+ * freshly-conquered tile from being immediately deleted as an isolated
+ * cluster surrounded by enemy territory, giving the resulting AttackExecution
+ * time to expand the foothold.
+ */
+const PARADROP_CLUSTER_HOLD_TICKS = 100;
+
 export class ParadropExecution implements Execution {
   private active = true;
   private plane: Unit | undefined;
@@ -37,7 +46,7 @@ export class ParadropExecution implements Execution {
       return;
     }
 
-    const cost = this.mg.config().paradropTroopCost(this.requestedTroops);
+    const cost = this.mg.config().paradropTroopCost(this.requestedTroops, this.player);
     if (this.player.gold() < cost) {
       this.mg.displayMessage(
         "events_display.not_enough_gold",
@@ -58,7 +67,6 @@ export class ParadropExecution implements Execution {
     }
 
     this.player.removeGold(cost);
-    this.player.removeTroops(this.requestedTroops);
   }
 
   tick(_ticks: number): void {
@@ -176,8 +184,12 @@ export class ParadropExecution implements Execution {
         ? tileOwner.id()
         : this.mg.terraNullius().id();
       this.mg.addExecution(
-        new AttackExecution(this.troops, this.player, targetId, null, false),
+        new AttackExecution(this.troops, this.player, targetId, null, true),
       );
+      // Prevent the player's cluster auto-removal (enclave cleanup) from
+      // immediately deleting the freshly-paradropped foothold, which is by
+      // design an isolated cluster surrounded by enemy territory.
+      this.player.setParadropClusterHold(PARADROP_CLUSTER_HOLD_TICKS);
     }
 
     this.active = false;

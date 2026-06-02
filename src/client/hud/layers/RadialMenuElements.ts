@@ -60,7 +60,7 @@ export interface MenuElement {
   text?: string;
   fontSize?: string;
   tooltipItems?: TooltipItem[];
-  tooltipKeys?: TooltipKey[];
+  tooltipKeys?: TooltipKey[] | ((params: MenuElementParams) => TooltipKey[]);
 
   cooldown?: (params: MenuElementParams) => number;
   disabled: (params: MenuElementParams) => boolean;
@@ -716,13 +716,14 @@ export const rootMenuElement: MenuElement = {
     const menuItems: (MenuElement | null)[] = [
       infoMenuElement,
       ...(isOwnTerritory
-        ? [deleteUnitElement, allyRequestElement, buildMenuElement, paradropElement]
+        ? [deleteUnitElement, allyRequestElement, buildMenuElement]
         : [
             isAllied && !isDisconnected ? allyBreakElement : boatMenuElement,
             inExtensionWindow ? allyExtendElement : allyRequestElement,
             isFriendlyTarget(params) && !isDisconnected
               ? donateGoldRadialElement
               : attackMenuElement,
+            !isFriendlyTarget(params) && !isDisconnected ? paradropElement : null,
           ]),
     ];
 

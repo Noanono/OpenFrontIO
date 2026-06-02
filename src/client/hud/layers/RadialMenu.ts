@@ -453,8 +453,14 @@ export class RadialMenu implements Controller {
       const disabled = this.params === null || d.data.disabled(this.params);
       if (d.data.tooltipItems && d.data.tooltipItems.length > 0) {
         this.showTooltip(d.data.tooltipItems);
-      } else if (d.data.tooltipKeys && d.data.tooltipKeys.length > 0) {
-        this.showTooltip(d.data.tooltipKeys);
+      } else if (d.data.tooltipKeys) {
+        const tooltipKeys =
+          typeof d.data.tooltipKeys === "function"
+            ? d.data.tooltipKeys(this.params!)
+            : d.data.tooltipKeys;
+        if (tooltipKeys.length > 0) {
+          this.showTooltip(tooltipKeys);
+        }
       }
       if (
         disabled ||
