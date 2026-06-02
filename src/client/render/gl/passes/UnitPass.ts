@@ -13,7 +13,7 @@
  *   Ground/sea (boats, trains) → rendered below structures
  *   Missiles (nukes, shells, SAM, MIRV warheads) → rendered above structures
  *
- * Atlas layout (12 columns × 13px cells, pre-built by generate-sprite-atlases.mjs):
+ * Atlas layout (13 columns × 13px cells, pre-built by generate-sprite-atlases.mjs):
  *   Col 0: Transport (5×5)
  *   Col 1: Trade Ship (5×5)
  *   Col 2: Warship (11×11)
@@ -26,6 +26,7 @@
  *   Col 9: Train Engine (5×5)
  *   Col 10: Train Carriage (5×5)
  *   Col 11: Train Carriage Loaded (5×5)
+ *   Col 12: Paradrop Plane (5×5)
  *
  * Data flow:
  *   FrameSnapshot.units → filter by typeToAtlasIdx → instance VBO → GPU
@@ -40,6 +41,7 @@ import {
   UT_HYDROGEN_BOMB,
   UT_MIRV,
   UT_MIRV_WARHEAD,
+  UT_PARADROP_PLANE,
   UT_SAM_MISSILE,
   UT_SHELL,
   UT_TRADE_SHIP,
@@ -78,6 +80,7 @@ const UNIT_ORDER = [
   "TrainEngine",
   "TrainCarriage",
   "TrainCarriageLoaded",
+  UT_PARADROP_PLANE,
 ] as const;
 
 const ATLAS_COLS = UNIT_ORDER.length;
@@ -90,17 +93,25 @@ const ATLAS_COLS = UNIT_ORDER.length;
  * Per-instance data (16 bytes):
  *   float x, y, ownerID   — 12 bytes (3 floats)
  *   uint8 atlasIdx         —  1 byte  (atlas column 0–11)
- *   uint8 flags            —  1 byte  (0 = normal, 1 = flicker, 2 = angry)
- *   2 bytes padding        — aligns to 4-byte boundary
+ *   uint8 flags            —  1 byte  (0 = normal, 1 = flicker, 2 = angry, 3 = trade-friendly)
+ *   uint8 scaleIdx         —  1 byte  (index into uUnitScales; default 0 = 1.0)
+ *   1 byte padding         — aligns to 4-byte boundary
  */
 const FLOATS_PER_INSTANCE = 4;
 const BYTES_PER_INSTANCE = FLOATS_PER_INSTANCE * 4;
+const BYTE_ATLAS = 12;
+const BYTE_FLAGS = 13;
+const BYTE_SCALE = 14;
 
 /** Flag values — passed as uint8, received as float in shader via normalized attribute */
 const FLAG_NORMAL = 0;
 const FLAG_FLICKER = 1;
 const FLAG_ANGRY = 2;
 const FLAG_TRADE_FRIENDLY = 3;
+
+/** Per-unit-type scale indices (see uUnitScales uniform). */
+const SCALE_DEFAULT = 0;
+const SCALE_PLANE = 1;
 
 /** Atlas column indices for train sub-types (resolved from trainType + loaded) */
 const TRAIN_ENGINE_COL = UNIT_ORDER.indexOf("TrainEngine");
@@ -156,6 +167,11 @@ function createUnitVao(
   gl.vertexAttribPointer(2, 2, gl.UNSIGNED_BYTE, false, BYTES_PER_INSTANCE, 12);
   gl.vertexAttribDivisor(2, 1);
 
+  // Attribute 3: per-instance scale index — 1 uint8 at offset 14
+  gl.enableVertexAttribArray(3);
+  gl.vertexAttribPointer(3, 1, gl.UNSIGNED_BYTE, false, BYTES_PER_INSTANCE, 14);
+  gl.vertexAttribDivisor(3, 1);
+
   gl.bindVertexArray(null);
   return vao;
 }
@@ -174,6 +190,7 @@ export class UnitPass {
   private uUnitSize: WebGLUniformLocation;
   private uFlickerSpeed: WebGLUniformLocation;
   private uAngryColor: WebGLUniformLocation;
+  private uUnitScales: WebGLUniformLocation;
   private uAltView: WebGLUniformLocation;
 
   private affiliationTex: WebGLTexture | null = null;
@@ -237,6 +254,7 @@ export class UnitPass {
     this.uUnitSize = gl.getUniformLocation(this.program, "uUnitSize")!;
     this.uFlickerSpeed = gl.getUniformLocation(this.program, "uFlickerSpeed")!;
     this.uAngryColor = gl.getUniformLocation(this.program, "uAngryColor")!;
+    this.uUnitScales = gl.getUniformLocation(this.program, "uUnitScales")!;
 
     this.uAltView = gl.getUniformLocation(this.program, "uAltView")!;
 
@@ -317,6 +335,7 @@ export class UnitPass {
     ownerID: number,
     atlasIdx: number,
     flags: number,
+    scaleIdx: number = SCALE_DEFAULT,
   ): void {
     this.groundBuf.ensureCapacity(this.groundCount + 1);
     const off = this.groundCount * FLOATS_PER_INSTANCE;
@@ -324,8 +343,9 @@ export class UnitPass {
     this.groundBuf.float32[off + 1] = y;
     this.groundBuf.float32[off + 2] = ownerID;
     const byteOff = this.groundCount * BYTES_PER_INSTANCE;
-    this.groundBuf.uint8[byteOff + 12] = atlasIdx;
-    this.groundBuf.uint8[byteOff + 13] = flags;
+    this.groundBuf.uint8[byteOff + BYTE_ATLAS] = atlasIdx;
+    this.groundBuf.uint8[byteOff + BYTE_FLAGS] = flags;
+    this.groundBuf.uint8[byteOff + BYTE_SCALE] = scaleIdx;
     this.groundCount++;
   }
 
@@ -335,6 +355,7 @@ export class UnitPass {
     ownerID: number,
     atlasIdx: number,
     flags: number,
+    scaleIdx: number = SCALE_DEFAULT,
   ): void {
     this.missileBuf.ensureCapacity(this.missileCount + 1);
     const off = this.missileCount * FLOATS_PER_INSTANCE;
@@ -342,8 +363,9 @@ export class UnitPass {
     this.missileBuf.float32[off + 1] = y;
     this.missileBuf.float32[off + 2] = ownerID;
     const byteOff = this.missileCount * BYTES_PER_INSTANCE;
-    this.missileBuf.uint8[byteOff + 12] = atlasIdx;
-    this.missileBuf.uint8[byteOff + 13] = flags;
+    this.missileBuf.uint8[byteOff + BYTE_ATLAS] = atlasIdx;
+    this.missileBuf.uint8[byteOff + BYTE_FLAGS] = flags;
+    this.missileBuf.uint8[byteOff + BYTE_SCALE] = scaleIdx;
     this.missileCount++;
   }
 
@@ -401,21 +423,23 @@ export class UnitPass {
             ? FLAG_FLICKER
             : FLAG_NORMAL;
       const isMissile = MISSILE_TYPES.has(unit.unitType);
+      const scaleIdx =
+        unit.unitType === UT_PARADROP_PLANE ? SCALE_PLANE : SCALE_DEFAULT;
 
       const x = unit.pos % this.mapW;
       const y = (unit.pos - x) / this.mapW;
 
       if (isMissile) {
-        this.emitMissile(x, y, unit.ownerID, atlasIdx, flags);
+        this.emitMissile(x, y, unit.ownerID, atlasIdx, flags, scaleIdx);
 
         // Shells emit a second instance at lastPos (2-pixel trail effect)
         if (unit.unitType === UT_SHELL && unit.lastPos !== unit.pos) {
           const lx = unit.lastPos % this.mapW;
           const ly = (unit.lastPos - lx) / this.mapW;
-          this.emitMissile(lx, ly, unit.ownerID, atlasIdx, flags);
+          this.emitMissile(lx, ly, unit.ownerID, atlasIdx, flags, scaleIdx);
         }
       } else {
-        this.emitGround(x, y, unit.ownerID, atlasIdx, flags);
+        this.emitGround(x, y, unit.ownerID, atlasIdx, flags, scaleIdx);
       }
     }
 
@@ -469,6 +493,7 @@ export class UnitPass {
     gl.uniform1f(this.uUnitSize, us.unitSize);
     gl.uniform1f(this.uFlickerSpeed, us.flickerSpeed);
     gl.uniform3f(this.uAngryColor, us.angryR, us.angryG, us.angryB);
+    gl.uniform1fv(this.uUnitScales, us.unitScales);
     gl.uniform1i(this.uAltView, this.altView ? 1 : 0);
 
     gl.activeTexture(gl.TEXTURE0);

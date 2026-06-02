@@ -6,10 +6,12 @@ layout(location = 0) in vec2 aPos;
 // Per-instance attributes
 layout(location = 1) in vec3 aInstPos;   // x, y, ownerID
 layout(location = 2) in vec2 aInstFlags; // atlasIdx (uint8→float), flags (uint8→float)
+layout(location = 3) in float aInstScale; // scale index (uint8→float)
 
 uniform mat3  uCamera;
 
 uniform float uUnitSize;
+uniform float uUnitScales[4];
 
 out vec2  vLocalPos;
 out vec2  vAtlasUV;
@@ -30,7 +32,8 @@ void main() {
 
   // UNIT_SIZE is in world-space tiles — no zoom division needed.
   // Units scale with the map like territory tiles do.
-  float halfSize = uUnitSize * 0.5;
+  float scale = uUnitScales[int(aInstScale + 0.5)];
+  float halfSize = uUnitSize * 0.5 * scale;
 
   vec2 center = vec2(worldX + 0.5, worldY + 0.5);
   vec2 worldPos = center + (aPos - 0.5) * halfSize * 2.0;

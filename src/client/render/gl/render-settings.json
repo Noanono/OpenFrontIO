@@ -157,7 +157,8 @@
     "flickerSpeed": 0.3,
     "angryR": 0.784,
     "angryG": 0,
-    "angryB": 0
+    "angryB": 0,
+    "unitScales": [1.0, 2.0]
   },
   "name": {
     "lerpSpeed": 10,
@@ -328,6 +329,10 @@
     "Train": {
       "radius": 8,
       "intensity": 2
+    },
+    "Paradrop Plane": {
+      "radius": 8,
+      "intensity": 1.5
     }
   }
 }

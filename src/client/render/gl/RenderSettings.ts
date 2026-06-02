@@ -147,6 +147,7 @@ export interface RenderSettings {
     angryR: number;
     angryG: number;
     angryB: number;
+    unitScales: number[];
   };
   name: {
     lerpSpeed: number;
