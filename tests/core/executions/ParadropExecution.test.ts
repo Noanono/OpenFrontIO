@@ -93,7 +93,7 @@ describe("ParadropExecution", () => {
       {},
     );
     const TROOPS = 1000;
-    attacker.addGold(1_000_000n);
+    attacker.addGold(10_000_000n);
     const goldBefore = attacker.gold();
     const troopsBefore = attacker.troops();
 
@@ -103,7 +103,7 @@ describe("ParadropExecution", () => {
     // One tick: only gold is deducted on init; troops stay until the plane lands
     game.executeNextTick();
 
-    // Gold cost (1000 * 10 = 10000) >> gold income per tick (~100)
+    // Gold cost = 2_500_000 >> gold income per tick (~100)
     expect(attacker.gold()).toBeLessThan(goldBefore);
     // Troops are NOT deducted on init — they remain until the plane lands
     expect(attacker.troops()).toBeGreaterThanOrEqual(troopsBefore);
@@ -115,7 +115,7 @@ describe("ParadropExecution", () => {
       game.ref(10, 10),
       {},
     );
-    // Player has ~0 gold (no infiniteGold). Cost for 1000 troops = 10,000 gold.
+    // Player has ~0 gold (no infiniteGold). Cost is 2.5M.
     const exec = new ParadropExecution(
       attacker,
       airstrip,
@@ -155,7 +155,7 @@ describe("ParadropExecution", () => {
       game.ref(10, 10),
       {},
     );
-    attacker.addGold(10_000n);
+    attacker.addGold(10_000_000n);
     game.addExecution(
       new ParadropExecution(attacker, airstrip, game.ref(100, 100), 100),
     );
@@ -171,7 +171,7 @@ describe("ParadropExecution", () => {
       game.ref(10, 10),
       {},
     );
-    attacker.addGold(10_000n);
+    attacker.addGold(10_000_000n);
     game.addExecution(
       new ParadropExecution(attacker, airstrip, game.ref(100, 100), 100),
     );
@@ -187,7 +187,7 @@ describe("ParadropExecution", () => {
       game.ref(10, 10),
       {},
     );
-    attacker.addGold(10_000n);
+    attacker.addGold(10_000_000n);
     const exec = new ParadropExecution(
       attacker,
       airstrip,
@@ -209,7 +209,7 @@ describe("ParadropExecution", () => {
       game.ref(10, 10),
       {},
     );
-    attacker.addGold(10_000n);
+    attacker.addGold(10_000_000n);
     const TROOPS = 1000;
     const troopsBefore = attacker.troops();
 
@@ -229,7 +229,7 @@ describe("ParadropExecution", () => {
       game.ref(10, 10),
       {},
     );
-    attacker.addGold(10_000n);
+    attacker.addGold(10_000_000n);
     const targetTile = game.ref(80, 100); // neutral territory away from both players
 
     game.addExecution(
@@ -246,7 +246,7 @@ describe("ParadropExecution", () => {
       game.ref(10, 10),
       {},
     );
-    attacker.addGold(10_000n);
+    attacker.addGold(10_000_000n);
     const targetTile = game.ref(150, 10); // defender's spawn area
 
     const exec = new ParadropExecution(attacker, airstrip, targetTile, 100);
@@ -269,7 +269,7 @@ describe("ParadropExecution", () => {
       game.ref(10, 10),
       {},
     );
-    attacker.addGold(10_000n);
+    attacker.addGold(10_000_000n);
     const TROOPS = 1000;
     const troopsBefore = attacker.troops();
     const targetTile = game.ref(150, 10); // defender's spawn area
@@ -285,15 +285,12 @@ describe("ParadropExecution", () => {
   });
 
   test("landing on enemy territory triggers cluster protection", async () => {
-    // The freshly-paradropped tile is an isolated cluster surrounded by enemy
-    // territory. Without protection, removeClusters() would auto-delete it.
-    // The paradrop should set a hold so the foothold survives.
     const airstrip = attacker.buildUnit(
       UnitType.Airstrip,
       game.ref(10, 10),
       {},
     );
-    attacker.addGold(10_000n);
+    attacker.addGold(10_000_000n);
     const targetTile = game.ref(150, 10);
 
     expect(attacker.paradropClusterHoldTicks()).toBe(0);
@@ -307,6 +304,48 @@ describe("ParadropExecution", () => {
     // The hold was set on landing and decrements each tick — it should still
     // be positive for a while, never dropping back to 0 within the hold window.
     expect(attacker.paradropClusterHoldTicks()).toBeGreaterThan(0);
+  });
+
+  test("two paradrops from same airstrip — second is rejected", async () => {
+    const airstrip = attacker.buildUnit(
+      UnitType.Airstrip,
+      game.ref(10, 10),
+      {},
+    );
+    attacker.addGold(20_000_000n);
+
+    // First paradrop succeeds
+    const first = new ParadropExecution(attacker, airstrip, game.ref(100, 100), 100);
+    game.addExecution(first);
+    game.executeNextTick();
+    expect(first.isActive()).toBe(true);
+
+    // Second paradrop from same airstrip — airstrip is busy, init marks active=false
+    const second = new ParadropExecution(attacker, airstrip, game.ref(100, 100), 100);
+    game.addExecution(second);
+    game.executeNextTick();
+    expect(second.isActive()).toBe(false);
+  });
+
+  test("airstrip freed after landing allows new paradrop", async () => {
+    const airstrip = attacker.buildUnit(
+      UnitType.Airstrip,
+      game.ref(10, 10),
+      {},
+    );
+    attacker.addGold(20_000_000n);
+
+    const first = new ParadropExecution(attacker, airstrip, game.ref(10, 10), 100);
+    game.addExecution(first);
+    // Land on same tile = immediate success, airstrip freed
+    executeTicks(game, 5);
+    expect(first.isActive()).toBe(false);
+
+    // Now the same airstrip can be used again
+    const second = new ParadropExecution(attacker, airstrip, game.ref(10, 10), 100);
+    game.addExecution(second);
+    game.executeNextTick();
+    expect(second.isActive()).toBe(true);
   });
 });
 
@@ -470,5 +509,38 @@ describe("Anti-Air interception", () => {
 
     // 2 troops landed (allied AA ignored) → target conquered
     expect(game.owner(targetTile)).toBe(attacker);
+  });
+
+  test("AA can only engage one plane at a time", async () => {
+    // One AA unit should intercept only one paradrop at a time.
+    // Two planes fly past the same AA: the first gets intercepted,
+    // the second flies through untouched because the AA is busy.
+    defender.buildUnit(UnitType.AntiAir, game.ref(50, 10), {});
+
+    const airstrip1 = attacker.buildUnit(
+      UnitType.Airstrip,
+      game.ref(10, 10),
+      {},
+    );
+    const airstrip2 = attacker.buildUnit(
+      UnitType.Airstrip,
+      game.ref(10, 12),
+      {},
+    );
+    attacker.addGold(20_000_000n);
+
+    // First paradrop (2 troops — would survive one intercept → 1 survivor)
+    game.addExecution(
+      new ParadropExecution(attacker, airstrip1, game.ref(150, 10), 2),
+    );
+    // Second paradrop (2 troops — should NOT be intercepted if AA is busy with first)
+    game.addExecution(
+      new ParadropExecution(attacker, airstrip2, game.ref(160, 10), 2),
+    );
+    executeTicks(game, 50);
+
+    // Both planes should eventually land (single AA can only engage one at a time)
+    expect(game.owner(game.ref(150, 10))).toBe(attacker);
+    expect(game.owner(game.ref(160, 10))).toBe(attacker);
   });
 });

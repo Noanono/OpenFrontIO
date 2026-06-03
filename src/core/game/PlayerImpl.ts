@@ -70,6 +70,7 @@ export class PlayerImpl implements Player {
   public _lastTileChange: number = 0;
   public _pseudo_random: PseudoRandom;
   public _paradropClusterHoldTicks: number = 0;
+  public _busyAirstrips: Set<number> = new Set();
 
   private _gold: bigint;
   private _troops: bigint;
@@ -1426,6 +1427,18 @@ export class PlayerImpl implements Player {
       this._paradropClusterHoldTicks,
       ticks,
     );
+  }
+
+  isAirstripBusy(airstripId: number): boolean {
+    return this._busyAirstrips.has(airstripId);
+  }
+
+  setAirstripBusy(airstripId: number, busy: boolean): void {
+    if (busy) {
+      this._busyAirstrips.add(airstripId);
+    } else {
+      this._busyAirstrips.delete(airstripId);
+    }
   }
 
   isDisconnected(): boolean {

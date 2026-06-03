@@ -735,6 +735,9 @@ export interface Player {
   paradropClusterHoldTicks(): number;
   setParadropClusterHold(ticks: number): void;
 
+  isAirstripBusy(airstripId: number): boolean;
+  setAirstripBusy(airstripId: number, busy: boolean): void;
+
   isDisconnected(): boolean;
   markDisconnected(isDisconnected: boolean): void;
 
@@ -951,6 +954,9 @@ export interface Game extends GameMap {
   ): Array<{ unit: Unit; distSquared: number }>;
 
   addExecution(...exec: Execution[]): void;
+  isAntiAirAvailable(aaId: number): boolean;
+  registerAntiAirEngagement(aaId: number, planeId: number): void;
+  clearAntiAirEngagementsForPlane(planeId: number): void;
   displayMessage(
     message: string,
     type: MessageType,

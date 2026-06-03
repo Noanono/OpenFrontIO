@@ -114,6 +114,9 @@ export class GameImpl implements Game {
   private _sharedWaterCache: SharedWaterCache;
   private _teamGameSpawnAreas: TeamGameSpawnAreas | undefined;
 
+  // AA unit ID → plane unit ID — tracks which planes each AA unit is currently engaging
+  private _antiAirEngagements: Map<number, number> = new Map();
+
   constructor(
     private _humans: PlayerInfo[],
     private _nations: Nation[],
@@ -580,6 +583,30 @@ export class GameImpl implements Game {
 
   executions(): Execution[] {
     return [...this.execs, ...this.unInitExecs];
+  }
+
+  isAntiAirAvailable(aaId: number): boolean {
+    if (!this._antiAirEngagements.has(aaId)) return true;
+    const planeId = this._antiAirEngagements.get(aaId)!;
+    const plane = this.unit(planeId);
+    const aa = this.unit(aaId);
+    if (!aa || !aa.isActive() || !plane || !plane.isActive()) {
+      this._antiAirEngagements.delete(aaId);
+      return true;
+    }
+    return false;
+  }
+
+  registerAntiAirEngagement(aaId: number, planeId: number): void {
+    this._antiAirEngagements.set(aaId, planeId);
+  }
+
+  clearAntiAirEngagementsForPlane(planeId: number): void {
+    for (const [aaId, pid] of this._antiAirEngagements) {
+      if (pid === planeId) {
+        this._antiAirEngagements.delete(aaId);
+      }
+    }
   }
 
   addExecution(...exec: Execution[]) {

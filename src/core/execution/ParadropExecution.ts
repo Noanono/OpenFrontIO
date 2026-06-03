@@ -27,14 +27,26 @@ export class ParadropExecution implements Execution {
   private mg: Game;
   private troops: number;
   private interceptedBy = new Set<number>();
+  private engagedAntiAir: number[] = [];
+  private airstripBusySet = false;
 
   constructor(
     private player: Player,
-    private airstripUnit: Unit,
+    public readonly airstripUnit: Unit,
     private targetTile: TileRef,
     private requestedTroops: number,
   ) {
     this.troops = requestedTroops;
+  }
+
+  private cleanup(): void {
+    if (this.plane) {
+      this.mg.clearAntiAirEngagementsForPlane(this.plane.id());
+    }
+    if (this.airstripBusySet) {
+      this.player.setAirstripBusy(this.airstripUnit.id(), false);
+      this.airstripBusySet = false;
+    }
   }
 
   init(mg: Game, _ticks: number): void {
@@ -66,7 +78,17 @@ export class ParadropExecution implements Execution {
       return;
     }
 
+    if (this.player.isAirstripBusy(this.airstripUnit.id())) {
+      console.warn(
+        `paradrop: airstrip ${this.airstripUnit.id()} is already busy`,
+      );
+      this.active = false;
+      return;
+    }
+
     this.player.removeGold(cost);
+    this.player.setAirstripBusy(this.airstripUnit.id(), true);
+    this.airstripBusySet = true;
   }
 
   tick(_ticks: number): void {
@@ -74,6 +96,7 @@ export class ParadropExecution implements Execution {
 
     if (!this.airstripUnit.isActive()) {
       // Airstrip destroyed mid-flight — troops are lost
+      this.cleanup();
       this.plane?.delete(false);
       this.active = false;
       return;
@@ -88,6 +111,7 @@ export class ParadropExecution implements Execution {
     }
 
     if (!this.plane.isActive()) {
+      this.cleanup();
       this.active = false;
       return;
     }
@@ -107,6 +131,7 @@ export class ParadropExecution implements Execution {
             MessageType.ATTACK_FAILED,
             this.player.id(),
           );
+          this.cleanup();
           this.plane.delete(false);
           this.active = false;
           return;
@@ -132,6 +157,8 @@ export class ParadropExecution implements Execution {
         if (this.player.isFriendly(unit.owner() as Player)) return false;
         // Each Anti-Air can only intercept a given drop once
         if (this.interceptedBy.has(unit.id())) return false;
+        // Each Anti-Air can only engage one plane at a time
+        if (!this.mg.isAntiAirAvailable(unit.id())) return false;
         return (
           this.mg.euclideanDistSquared(this.plane!.tile(), unit.tile()) <=
           radiusSq
@@ -141,6 +168,8 @@ export class ParadropExecution implements Execution {
 
     for (const { unit: aa } of nearbyAntiAir) {
       this.interceptedBy.add(aa.id());
+      this.engagedAntiAir.push(aa.id());
+      this.mg.registerAntiAirEngagement(aa.id(), this.plane!.id());
       const killed = Math.ceil(this.troops * interceptionRate);
       this.troops = Math.max(0, this.troops - killed);
       this.mg.displayMessage(
@@ -155,6 +184,7 @@ export class ParadropExecution implements Execution {
 
   private land(): void {
     if (this.plane === undefined) return;
+    this.cleanup();
     this.plane.delete(false);
 
     if (this.troops <= 0) {

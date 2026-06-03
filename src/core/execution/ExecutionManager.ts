@@ -119,6 +119,12 @@ export class Executor {
           console.warn(`paradrop: airstrip unit ${intent.unitId} not found`);
           return new NoOpExecution();
         }
+        if (player.isAirstripBusy(airstrip.id())) {
+          console.warn(
+            `paradrop: airstrip ${intent.unitId} already has a plane in flight`,
+          );
+          return new NoOpExecution();
+        }
         return new ParadropExecution(
           player,
           airstrip,
